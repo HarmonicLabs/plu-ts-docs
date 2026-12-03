@@ -44,8 +44,8 @@ If you don't use `state`, you can read the raw datum:
 spend handler() {
     const { optionalDatum } = context;
     match optionalDatum {
-        Some{ value: rawData }: useIt(rawData),
-        None{}: fail "missing datum"
+        when Some{ value: rawData }: { assert useIt( rawData ); }
+        when None{}: fail "missing datum";
     }
 }
 ```
@@ -58,20 +58,37 @@ spend handler() {
 | Per-purpose        | Each spend / mint / certify / withdraw / propose / vote has its own redeemer | Submitter | Same |
 | Pebble surface     | The method's **parameters**        |                                          |                                     |
 
-The redeemer that picks **which** method to dispatch is the redeemer's constructor index. The redeemer **payload** is the destructured fields. If `OrderBook` declares two `spend` methods:
+The redeemer that picks **which** method to dispatch is the redeemer's constructor index. The redeemer **payload** is the destructured fields. Which methods an index is counted among depends on where the method is declared:
 
 ```ts
 contract OrderBook {
-    state Simple { /* ... */ spend fill(inputIdx: int, outputIdx: int) { /* ... */ } }
+    state Simple {
+        owner: PubKeyHash
+
+        spend fill(inputIdx: int, outputIdx: int) { /* ... */ }
+        spend topUp(amount: int) { /* ... */ }
+    }
+
+    mint create(n: int) { /* ... */ }
     spend cancel() { /* ... */ }
+    spend sweep(n: int) { /* ... */ }
 }
 ```
 
-then off-chain you pick:
-- `DataConstr(0, [DataI(i), DataI(o)])` → dispatches to `fill(i, o)`
-- `DataConstr(1, [])` → dispatches to `cancel()`
+**The `spend` methods of a state** are numbered among themselves, from 0, in declaration order. To spend a UTxO whose datum is a `Simple`:
 
-The constructor index is the **method's declaration order** for that script purpose.
+- `DataConstr(0, [DataI(i), DataI(o)])` → `fill(i, o)`
+- `DataConstr(1, [DataI(a)])` → `topUp(a)`
+
+**The methods declared directly in the contract** share one numbering, whatever their purpose: the `spend` methods first, then `mint`, `withdraw`, `certify`, `propose` and `vote`, each group in declaration order.
+
+- `DataConstr(0, [])` → `cancel()`
+- `DataConstr(1, [DataI(n)])` → `sweep(n)`
+- `DataConstr(2, [DataI(n)])` → `create(n)`
+
+`create` is the contract's only `mint` method, and it is declared first: its index is still `2`, after the two direct `spend` methods. A `mint` (or `withdraw`, `certify`, …) method is `Constr 0` only in a contract with no direct `spend` method. See [Method names and redeemer encoding](../Cross-Contract%20Types.md#method-names-and-redeemer-encoding).
+
+Which of the two numberings a spend uses is decided by the **datum** of the UTxO being spent, not by the redeemer: a datum that is one of the contract's states runs that state's methods; any other datum, or none, runs the direct `spend` methods (see [Combining `state` with bare `spend` methods](../State.md#combining-state-with-bare-spend-methods)). A direct method is not reachable from a UTxO that carries a state: for an action allowed in both cases, declare the method in the state too.
 
 ### This wrapper is present even with a single method
 

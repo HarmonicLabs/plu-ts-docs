@@ -16,15 +16,20 @@ Direct exposure of Plutus Core builtins, plus a handful of polymorphic intrinsic
 The shape returned by `unConstrData`: a pair `(index: int, fields: List<data>)`. Field access is `.index` and `.fields`.
 
 ```ts
-const { unConstrData } = std.builtins;
+function describe( d: data ): void {
+    using { unConstrData } = std.builtins;
 
-const RawConstr{ index, fields } = unConstrData(d);
-match index {
-    0: trace("Some"),
-    1: trace("None"),
-    _: fail "unknown constructor"
+    const RawConstr{ index, fields } = unConstrData( d );
+    match index {
+        when 0: trace "Some";
+        when 1: trace "None";
+        else fail "unknown constructor";
+    }
 }
 ```
+
+`index` is an `int`: its arms are integer literals, and the `else` arm is required (since 0.6.2, see
+[Matching an integer](../Syntax/Control%20Flow%20Statements.md#matching-an-integer)).
 
 ## Integer arithmetic and comparison
 
