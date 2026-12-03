@@ -16,7 +16,9 @@ OUT="static/llms-full.txt"
     echo ""
     echo "---"
     echo ""
-    find docs -type f \( -name "*.md" -o -name "*.mdx" \) | sort | while read -r f; do
+    # the order of the bytes, whatever the locale of the machine: `sort` alone
+    # puts a third of the pages elsewhere under en_US.UTF-8, and the file changes whole
+    find docs -type f \( -name "*.md" -o -name "*.mdx" \) | LC_ALL=C sort | while read -r f; do
         rel="${f#docs/}"
         echo ""
         echo "=== $rel ==="
