@@ -30,14 +30,14 @@ const neg: int = -7;
 | Form           | Example        | Notes                                                            |
 |----------------|----------------|------------------------------------------------------------------|
 | Hex literal    | `#deadbeef`    | Each pair of hex digits is one byte. Case-insensitive after `#`. |
-| Empty          | `#""`          | Zero-length byte string.                                         |
+| Empty          | `#`            | Zero-length byte string: `#` with no digits after it.            |
 | Double-quoted  | `"hello"`      | Its UTF-8 bytes: `#68656c6c6f`. A `bytes` literal, not a `string`. |
 
 All resolve to type [`bytes`](./Prelude/Bytes.mdx).
 
 ```ts
 const policy: PolicyId = #cafedead;
-const empty:  bytes    = #"";
+const empty:  bytes    = #;
 const utf8:   bytes    = "hello";        // #68656c6c6f
 ```
 

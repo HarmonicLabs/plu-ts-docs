@@ -88,6 +88,17 @@ Six codes used to carry two messages each, and only the first of each pair was e
 second message of each pair has its own code now — `297` to `300`, `1393`, `1394` — and
 generating the messages fails on a duplicate code.
 
+## Errors 0.6.2 adds
+
+All four are about [matching an integer](../Syntax/Control%20Flow%20Statements.md#matching-an-integer).
+
+| Code  | Raised when                                                                                  |
+|-------|----------------------------------------------------------------------------------------------|
+| 30214 | an integer literal is the pattern of an arm, and the value matched is not an `int` — `when 0:` on an enum or on an `Optional`. |
+| 30215 | a value of type `int` is matched by something that is not an integer literal — a name, a `Some{ value }`. |
+| 30216 | two arms name the same integer, however each is written (`when 1:` and `when 0x1:`).         |
+| 30217 | a `match` or a `case` on an `int` has no `else` arm: integer patterns cannot cover every integer. |
+
 ## Parser messages that moved
 
 - `++` or `--` inside an expression (`return x++;`) is `Assignments are statements, not

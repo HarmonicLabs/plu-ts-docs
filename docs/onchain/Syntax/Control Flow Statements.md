@@ -21,6 +21,17 @@ if( amount > minReceiveAmount ) {
 ```
 Internally, this compiles to conditional UPLC expressions.
 
+The body of an `if` or of an `else` can be one statement without braces, with its `;`
+(an assignment, a `fail` with a message and a `trace` needed the braces before 0.6.2):
+
+```ts
+function sign( n: int ): int {
+    let s = 0;
+    if( n > 0 ) s = 1; else s = -1;
+    return s;
+}
+```
+
 ## Match / Case
 
 Pattern matching is a core feature in Pebble, especially for Cardano-specific types like `Credential`, `Optional`, or `Datum`.
@@ -57,6 +68,9 @@ function area( s: Shape ): int {
 }
 ```
 
+An arm's body is one statement or a block, in `match`: `when Some{ value }: return value;`,
+`when None{}: fail "missing";`, `when 0: total = total + 1;`.
+
 - `Some{}`, binding no field, is a valid pattern: `is Some{} => …` matches any present value.
 - An arm's expression can be a conditional: `is Circle{ r } => c ? r : 0`, followed by another
   arm. (Before 0.6.0 the next arm was taken as part of the conditional: "Statement expected".)
@@ -64,6 +78,67 @@ function area( s: Shape ): int {
   variable or call a function.
 - A variable narrowed by `is` (in an arm, or in `if( o is Some )`) is still a value of its type:
   it can be passed to a function, compared, converted to data, and returned.
+
+### Matching an integer
+
+*Since 0.6.2.* On an `int`, the arms are **integer literals**:
+
+```ts
+function daysIn( month: int ): int {
+    match month {
+        when 2: return 28;
+        when 4: return 30;
+        when 6: return 30;
+        when 9: return 30;
+        when 11: return 30;
+        else return 31;
+    }
+}
+
+function price( tier: int ): int {
+    return case tier
+        is 0 => 100
+        is 1 => 250
+        is 2 => 900
+        else fail;
+}
+```
+
+- A literal is decimal, `0x…`, `0b…` or `0o…`, and can be negative (`when -1:`). A name is not a
+  pattern, not even the name of a `const`: write the integer.
+- No list of literals covers every integer, so the **`else` arm is required** (error `30217`).
+  Write `else fail` when the other integers must not come.
+- Each integer is named at most once (error `30216`).
+
+Arms on integers close to each other compile to **one** UPLC `case` on the integer, a table of
+branches: the cost is the same whatever the integer is, where a chain of `if( n == … )` pays one
+comparison for every arm it goes through. Sixteen arms returning a constant cost 96,100 CPU steps
+and 700 memory units for any of them; the same sixteen as `if` statements cost 1,236,433 and 7,501
+for the first, 2,981,428 and 13,516 for the last.
+
+- With `else fail` the table is all there is: `case` fails for an integer that has no branch.
+- An `else` arm that does something costs one check of the range, and is written once in the
+  script however many integers run it.
+- A table does not need to start at `0`: `is 48 => … is 57 =>` is indexed by the distance from
+  the lowest integer, and so is one with negative integers.
+- Integers far apart (`when 0:`, `when 1000:`) are compared one by one, in the order of the arms.
+
+### `fail` as an arm
+
+*Since 0.6.2.* An arm of a `case` expression, and either branch of `? :`, can be `fail`. Such an
+arm has no value, so it takes no part in the type of the expression:
+
+```ts
+function amountOf( maybeDatum: Optional<int> ): int {
+    return case maybeDatum
+        is Some{ value } => value
+        else fail;
+}
+
+function positive( n: int ): int {
+    return n > 0 ? n : fail;
+}
+```
 
 ## Narrowing with `is`
 

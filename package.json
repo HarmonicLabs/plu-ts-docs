@@ -24,7 +24,7 @@
         "@docusaurus/core": "^3.5.2",
         "@docusaurus/preset-classic": "^3.5.2",
         "@docusaurus/theme-live-codeblock": "^3.5.2",
-        "@harmoniclabs/pebble": "^0.6.0",
+        "@harmoniclabs/pebble": "^0.6.2",
         "@mdx-js/react": "^3.0.0",
         "clsx": "^2.0.0",
         "prism-react-renderer": "^2.3.1",
